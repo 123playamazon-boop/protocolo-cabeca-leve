@@ -77,6 +77,12 @@ section{padding:40px 0}.soft{background:var(--bg2)}
 .pbasic:hover{background:rgba(31,174,99,.08)}
 .psec{text-align:center;color:var(--muted);font-size:.8rem;margin:10px 0 0}
 @media(max-width:720px){.plans{grid-template-columns:1fr;max-width:460px}.plan.feat{order:-1}}
+.ckmodal{display:none;position:fixed;inset:0;z-index:100000;background:rgba(3,10,20,.82);align-items:center;justify-content:center;padding:16px}
+.ckbox{position:relative;width:100%;max-width:480px;height:92vh;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.ckbox iframe{width:100%;height:100%;border:0;display:block}
+.ckclose{position:absolute;top:8px;right:8px;z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:1.05rem;font-weight:800;cursor:pointer;line-height:1}
+.ckclose:hover{background:rgba(0,0,0,.82)}
+@media(max-width:620px){.ckbox{max-width:none;height:100vh;border-radius:0}.ckmodal{padding:0}}
 .warn{max-width:760px;margin:16px auto 0;background:rgba(255,180,90,.07);border:1px solid #6b5120;border-radius:14px;padding:14px 16px;color:#e8c98f;font-size:.9rem}
 .faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin-bottom:10px;text-align:left}
 .faq summary{font-family:var(--head);font-weight:700;cursor:pointer;color:var(--ink);list-style:none}
@@ -245,6 +251,14 @@ section{padding:40px 0}.soft{background:var(--bg2)}
 </div></section>
 
 <div class="foot">© Cabeça Leve · material educativo digital · não substitui avaliação médica</div>
+
+<div id="ckmodal" class="ckmodal">
+<div class="ckbox">
+<button class="ckclose" onclick="closeCheckout()" aria-label="Fechar">✕</button>
+<iframe id="ckframe" title="Checkout seguro" allow="payment *; clipboard-write"></iframe>
+</div>
+</div>
+
 <script>
 (function(){
   var ua = navigator.userAgent || "";
@@ -259,9 +273,22 @@ section{padding:40px 0}.soft{background:var(--bg2)}
     if (open) { if (isAndroid) { open.setAttribute('href', toIntent(location.href)); } else { open.textContent='toque em ⋮ → Abrir no navegador'; open.setAttribute('href','javascript:void(0)'); } }
   }
   try {
+    var ckm = document.getElementById('ckmodal');
+    var ckf = document.getElementById('ckframe');
+    function openCheckout(url){ if (ckf.getAttribute('src') !== url) ckf.setAttribute('src', url); ckm.style.display='flex'; document.body.style.overflow='hidden'; }
+    function closeCheckout(){ ckm.style.display='none'; document.body.style.overflow=''; }
+    window.closeCheckout = closeCheckout;
     document.querySelectorAll('a[href*="cakto.com.br"]').forEach(function(a){
-      a.addEventListener('click', function(e){ if (inApp && isAndroid){ e.preventDefault(); go(a.getAttribute('href')); } });
+      a.addEventListener('click', function(e){
+        var url = a.getAttribute('href');
+        if (inApp && isAndroid){ e.preventDefault(); go(url); return; }
+        if (inApp){ return; }
+        if (!ckm || !ckf) { return; }
+        e.preventDefault(); openCheckout(url);
+      });
     });
+    if (ckm){ ckm.addEventListener('click', function(e){ if (e.target === ckm) closeCheckout(); });
+      document.addEventListener('keydown', function(e){ if (e.key==='Escape') closeCheckout(); }); }
     function toOffer(){ var o=document.getElementById('oferta'); if(o) o.scrollIntoView({behavior:'smooth'}); }
     document.querySelectorAll('.hero img, .mcard img, img[src*="depo"]').forEach(function(el){
       var card = el.closest('.mcard') || el; card.classList.add('clickable');
